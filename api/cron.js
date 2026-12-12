@@ -7,7 +7,8 @@ import { runV34PaperScan } from "../lib/v3-4-paper.js";
 import { runFundingCarryPaperScan } from "../lib/funding-carry-paper.js";
 import { runFundingCarryV2PaperScan } from "../lib/funding-carry-v2-paper.js";
 import { runDailyChannelScan } from "../lib/daily-channel-alerts.js";
-import { scanCandidate } from "../lib/candidate-scan.js";
+import { scanCandidate, scanDailyCandidates } from "../lib/candidate-scan.js";
+import { sendSignalNotices } from "../lib/signal-notices.js";
 
 export const config = {
   maxDuration: 60
@@ -98,7 +99,11 @@ export default async function handler(req, res) {
 
     if (groups[0] === "v3-paper") {
       const result = await runV31PaperScan({ dryRun: req.query?.dryRun === "1" });
-      result.candidate = await scanCandidate(result, req.query?.dryRun === "1");
+      const dry = req.query?.dryRun === "1";
+      [result.candidate, result.riskVariant, result.dailyCandidates] = await Promise.all([
+        scanCandidate(result, dry), scanCandidate(result, dry, {}, true),
+        scanDailyCandidates(dry || result.durationMs > 35000)
+      ]);
       res.status(200).json({ ok: true, skippedGroups, ...result });
       return;
     }
@@ -123,18 +128,24 @@ export default async function handler(req, res) {
 
     if (groups[0] === "funding-carry-v2-paper") {
       const result = await runFundingCarryV2PaperScan({ dryRun: req.query?.dryRun === "1" });
-      result.candidate = await scanCandidate(result, req.query?.dryRun === "1");
+      const dry = req.query?.dryRun === "1";
+      [result.candidate, result.carryVariant] = await Promise.all([
+        scanCandidate(result, dry), scanCandidate(result, dry, {}, true)
+      ]);
       res.status(200).json({ ok: true, skippedGroups, ...result });
       return;
     }
 
+    const started = Date.now();
     const result = groups.length > 1
       ? await runSignalBatch({ dryRun: req.query?.dryRun === "1", groups })
       : await runSignalScan({
         dryRun: req.query?.dryRun === "1",
         group: groups[0] || "all"
       });
-    res.status(200).json({ ok: true, skippedGroups, ...result });
+    const notices = groups.includes("dynamic-weak-spot") && Date.now() - started < 35000
+      ? await sendSignalNotices(req.query?.dryRun === "1") : undefined;
+    res.status(200).json({ ok: true, skippedGroups, ...result, notices });
   } catch (error) {
     console.error(error);
     res.status(500).json({
