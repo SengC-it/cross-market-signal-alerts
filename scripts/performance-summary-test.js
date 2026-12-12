@@ -174,7 +174,7 @@ if (previousKey == null) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 else process.env.SUPABASE_SERVICE_ROLE_KEY = previousKey;
 
 const dashboardSource = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const statusSource = readFileSync(new URL("../api/status.js", import.meta.url), "utf8");
+const statusSource = readFileSync(new URL("../api/status.js", import.meta.url), "utf8") + readFileSync(new URL("../lib/status.production.js", import.meta.url), "utf8");
 assert.ok(dashboardSource.includes("renderAlertsV2(emailNotifications)"), "existing Signal Feed rendering must remain wired");
 assert.ok(dashboardSource.includes('class="signal-feed"'), "existing Signal Feed markup must remain intact");
 assert.ok(dashboardSource.includes("查看详情"), "Signal Feed details must remain available");

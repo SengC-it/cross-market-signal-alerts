@@ -14,7 +14,7 @@ const dashboard = readFileSync(new URL("../index.html", import.meta.url), "utf8"
 const report = readFileSync(new URL("../lib/report.js", import.meta.url), "utf8");
 const scanner = readFileSync(new URL("../lib/scanner.js", import.meta.url), "utf8");
 const health = readFileSync(new URL("../api/health.js", import.meta.url), "utf8");
-const status = readFileSync(new URL("../api/status.js", import.meta.url), "utf8");
+const status = readFileSync(new URL("../api/status.js", import.meta.url), "utf8") + readFileSync(new URL("../lib/status.production.js", import.meta.url), "utf8");
 const formalResearch = JSON.parse(readFileSync(new URL("../artifacts/m3/m3-7-strategy-family-reset.json", import.meta.url), "utf8"));
 
 assert.equal(SIGNAL_ONLY_RELEASE.autoTrading, false);

@@ -69,7 +69,8 @@ export default async function handler(req, res) {
         return;
       }
       const result = await runDailyChannelScan({ dryRun: req.query?.dryRun === "1", activation: req.query?.activation === "1" });
-      res.status(200).json({ ok: true, ...result });
+      const ok = !["market_data_incomplete", "email_not_accepted", "signal_expired_during_scan"].includes(result.status);
+      res.status(ok ? 200 : 503).json({ ...result, ok });
       return;
     }
     if (paperGroups.length && groups.length > 1) {

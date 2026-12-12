@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -511,9 +513,17 @@ assert.ok(cronBody.reviewRecovery, "review cron returns recovery metrics");
 assert.equal(Object.hasOwn(cronBody, "candidates"), false, "review cron does not create scan candidates");
 assert.equal(Object.hasOwn(cronBody, "emailResult"), false, "review cron does not send trading signal email");
 
+// Pin the two updated PAPER modules independently of the moving origin/main.
+const frozenPaperModules = {
+  "lib/funding-carry-v2-paper.js": "690f1020485c63ff8d37bf51d12eee15b6c598e1206887dc8241a4d5d4556201",
+  "lib/v3-3-paper.js": "8f039ad1efbbd3e8c49e2578c396114c7c465e895436d30f90145e1f9931be56"
+};
+for (const [file, digest] of Object.entries(frozenPaperModules)) {
+  const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  assert.equal(createHash("sha256").update(source).digest("hex"), digest, file);
+}
 const strategyFiles = [
   "lib/config.js",
-  "lib/funding-carry-v2-paper.js",
   "lib/model-metadata.js",
   "lib/signal-density-config.js",
   "lib/signal-density-quality-policy.js",
@@ -523,7 +533,6 @@ const strategyFiles = [
   "lib/strategies/strong-extension.js",
   "lib/trading/trade-plan.js",
   "lib/trading/trade-spec.js",
-  "lib/v3-3-paper.js",
   "lib/v3-4-paper.js",
   "lib/v3-paper.js"
 ];

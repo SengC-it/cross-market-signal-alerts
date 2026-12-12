@@ -179,7 +179,7 @@ else process.env.SUPABASE_URL = previousUrl;
 if (previousKey == null) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 else process.env.SUPABASE_SERVICE_ROLE_KEY = previousKey;
 
-const reviewed = (returnPct) => ({ status: "reviewed", returnPct });
+const reviewed = (returnPct) => ({ status: "reviewed", netOfCosts: true, returnPct });
 const signal = ({ key, modelVersion = "legacy", strategyId = "legacy", variant = null, review = { status: "pending" }, at = entryTime }) => ({
   signal_key: key,
   model_version: modelVersion,

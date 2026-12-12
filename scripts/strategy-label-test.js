@@ -90,7 +90,9 @@ const expectedLabels = [
   "V3.4 FORWARD PAPER",
   "V3.3 FORWARD PAPER",
   "V3.1 FORWARD PAPER",
-  "LEGACY PRODUCTION"
+  "LEGACY PRODUCTION",
+  "CLEARFLOW_180",
+  "CLEARFLOW_14"
 ];
 assert.deepEqual(
   STRATEGY_DISPLAY_GROUPS.map((group) => group.label),
