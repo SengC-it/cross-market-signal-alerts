@@ -64,7 +64,8 @@ const fundingCarryV2UniverseSource = readFileSync(new URL("./select-funding-carr
 const emailSource = readFileSync(new URL("../lib/email.js", import.meta.url), "utf8");
 const storageSource = readFileSync(new URL("../lib/storage.js", import.meta.url), "utf8");
 const scannerSource = readFileSync(new URL("../lib/scanner.js", import.meta.url), "utf8");
-const statusSource = readFileSync(new URL("../api/status.js", import.meta.url), "utf8");
+const statusEntry = readFileSync(new URL("../api/status.js", import.meta.url), "utf8");
+const statusSource = readFileSync(new URL("../lib/status.production.js", import.meta.url), "utf8");
 const schemaSource = readFileSync(new URL("../sql/schema.sql", import.meta.url), "utf8");
 const tableRenameMigration = readFileSync(new URL("../supabase/migrations/20260801110000_prefix_cr_table_names.sql", import.meta.url), "utf8");
 if (dashboardHtml.includes("localStorage") || dashboardHtml.includes("secret=${") || !dashboardHtml.includes("Authorization: `Bearer ${secret}`")) {
@@ -151,7 +152,8 @@ if (
   throw new Error("Email delivery should claim signal keys atomically before sending");
 }
 if (
-  !statusSource.includes("fetchRecentPaperEmailRuns(alertLimit)")
+  !statusEntry.includes('import productionHandler from "../lib/status.production.js"')
+  || !statusSource.includes("fetchRecentPaperEmailRuns(alertLimit)")
   || !storageSource.includes('email_status: "eq.sent"')
   || !storageSource.includes('email_sent_at: "not.is.null"')
 ) {
