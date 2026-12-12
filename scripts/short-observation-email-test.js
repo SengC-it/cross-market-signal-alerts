@@ -35,7 +35,7 @@ const short = (signalKey, score = 70) => ({
   })
 });
 
-assert.equal(SIGNAL_ONLY_RELEASE.dynamicWeaknessObservationEmailEnabled, true);
+assert.equal(SIGNAL_ONLY_RELEASE.dynamicWeaknessObservationEmailEnabled, false);
 for (const strengthObservationEmailEnabled of [false, true]) {
   const routed = routeSignalsByProductionPolicy({
     candidates: [
@@ -45,25 +45,34 @@ for (const strengthObservationEmailEnabled of [false, true]) {
     ],
     strengthObservationEmailEnabled
   });
-  assert.deepEqual(routed.emailCandidates.map((signal) => signal.signalKey), ["new-short"]);
+  assert.deepEqual(routed.emailCandidates.map((signal) => signal.signalKey), []);
   assert.equal(routed.highQualitySignals.length, 0);
   assert.equal(routed.webSignals.length, 1);
   assert.equal(routed.researchOnlySignals.length, 3);
-  assert.equal(routed.shadowOnlySignals.length, 0);
-  assert.equal(routed.eligibleShortObservations, 1);
-  const signal = routed.emailCandidates[0];
-  assert.equal(signal.signalTier, SIGNAL_TIERS.OBSERVATION);
-  assert.equal(signal.signalTierLabel, "SHORT 观察级");
-  assert.equal(signal.delivery.mode, "EMAIL");
-  assert.equal(signal.delivery.emailSuppressed, false);
+  assert.equal(routed.shadowOnlySignals.length, 1);
+  assert.equal(routed.eligibleShortObservations, 0);
+  const signal = routed.shadowOnlySignals[0];
+  assert.equal(signal.signalTier, SIGNAL_TIERS.SHADOW_ONLY);
+  assert.equal(signal.signalTierLabel, "SHORT 静默复盘");
+  assert.equal(signal.delivery.mode, "SHADOW_ONLY");
+  assert.equal(signal.delivery.emailSuppressed, true);
   assert.equal(signal.delivery.autoTrading, false);
   assert.equal(signal.delivery.orderPlacement, false);
   assert.equal(signal.delivery.positionManagement, false);
-  assert.equal(isDynamicWeaknessObservation(signal), true);
+  assert.equal(isDynamicWeaknessObservation(signal), false);
   const persisted = signalRecord(signal);
-  assert.equal(persisted.delivery_mode, "EMAIL");
-  assert.equal(persisted.payload.signalTierLabel, "SHORT 观察级");
-  const email = renderSignalEmail([signal]);
+  assert.equal(persisted.delivery_mode, "SHADOW_ONLY");
+  assert.equal(persisted.payload.signalTierLabel, "SHORT 静默复盘");
+}
+
+// Preserve rendering and capacity tests for pre-pause mail fixtures.
+const historical = Array.from({ length: 6 }, (_, i) => ({
+  ...short("old-" + i, 90 - i), signalTier: SIGNAL_TIERS.OBSERVATION,
+  signalTierLabel: "SHORT 观察级", delivery: { mode: "EMAIL", emailSuppressed: false },
+  productionPolicyReason: "动态弱势 SHORT 仅作观察邮件，尚未验证稳定净盈利；是否交易由用户自行判断。"
+}));
+{
+  const email = renderSignalEmail([historical[0]]);
   assert.match(email.subject, /^\[SHORT 观察级 \| SIGNAL-ONLY\]/);
   assert.match(email.subject, /WUSDT/);
   assert.match(email.text, /信号级别：SHORT 观察级/);
@@ -76,9 +85,10 @@ const routed = routeSignalsByProductionPolicy({
   candidates: Array.from({ length: 6 }, (_, index) => short("short-" + index, 90 - index)),
   limit: 4
 });
-assert.equal(routed.emailEligibleSignals.length, 6);
-assert.equal(routed.emailCandidates.length, 4);
-const capacity = splitEmailCapacity({ signals: routed.emailEligibleSignals, limit: 4 });
+assert.equal(routed.emailEligibleSignals.length, 0);
+assert.equal(routed.shadowOnlySignals.length, 6);
+assert.equal(routed.emailCandidates.length, 0);
+const capacity = splitEmailCapacity({ signals: historical, limit: 4 });
 assert.equal(capacity.overflowSignals.length, 2);
 const stats = buildSignalQueueStats({
   eligibleShortObservations: 6,
@@ -91,12 +101,12 @@ assert.equal(stats.eligibleShortObservations, 6);
 assert.equal(stats.emailedShortObservations, 4);
 assert.equal(stats.shortObservationOverflowSignals, 2);
 assert.equal(filterSignalsByCurrentPrice({
-  signals: routed.emailCandidates,
+  signals: capacity.emailSignals,
   currentPrices: new Map([["WUSDT", 100.1]]),
   maxDriftPct: 0.003
 }).length, 4);
 assert.equal(filterSignalsByCurrentPrice({
-  signals: routed.emailCandidates,
+  signals: capacity.emailSignals,
   currentPrices: new Map([["WUSDT", 100.5]]),
   maxDriftPct: 0.003
 }).length, 0);

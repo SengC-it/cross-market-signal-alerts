@@ -58,9 +58,9 @@ const weakRoute = routeSignalsByProductionPolicy({
   observationEmailEnabled: true,
   limit: 4
 });
-assert.equal(weakRoute.emailEligibleSignals.length, 1);
-assert.equal(weakRoute.emailEligibleSignals[0].signalTierLabel, "SHORT 观察级");
-assert.equal(weakRoute.shadowOnlySignals.length, 0);
+assert.equal(weakRoute.emailEligibleSignals.length, 0);
+assert.equal(weakRoute.shadowOnlySignals[0].signalTierLabel, "SHORT 静默复盘");
+assert.equal(weakRoute.shadowOnlySignals.length, 1);
 
 const rejectedRoute = routeSignalsByProductionPolicy({
   candidates: M37_REJECTED_STRATEGY_IDS.map((strategyId, index) => fixture(`m37-${index}`, strategyId, "trade", 99)),

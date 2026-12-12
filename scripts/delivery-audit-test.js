@@ -61,6 +61,6 @@ const routed = routeLiveSignals({
     { signalKey: "weak", strategyId: "dynamic_relative_weakness_breakdown" }
   ]
 });
-assert.deepEqual(routed.shadowOnlySignals.map(s => s.signalKey), ["extension"]);
-assert.deepEqual(routed.emailCandidates.map(s => s.signalKey), ["weak"]);
+assert.deepEqual(routed.shadowOnlySignals.map(s => s.signalKey), ["extension", "weak"]);
+assert.deepEqual(routed.emailCandidates.map(s => s.signalKey), []);
 assert.equal((await sendV33PaperEmailIfNeeded({ modelId: V34_MODEL.id })).emailStatus, "suppressed");
