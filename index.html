@@ -843,6 +843,8 @@
       .unified table { width:100%; border-collapse:collapse; font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
       .unified :is(th,td) { text-align:right; padding:12px 9px; border-bottom:1px solid var(--line); }
       .unified th { color:var(--muted); background:#f4f7f6; }
+      .unified th button { cursor:pointer; color:inherit; background:none; border:0; padding:0; font:inherit; }
+      .unified th[aria-sort] { color:#087653; }
       .unified tr > :first-child { text-align:left; position:sticky; left:0; background:var(--panel); font-weight:700; }
       .unified .positive { color:#087653; }
       .unified .negative { color:#b33829; }
@@ -1064,6 +1066,23 @@
       }
 
       let selectedView = "all";
+      let sortColumn = "net";
+      let descending = true;
+      function comparePerformance(a, b) {
+        const missing = Number(!Number.isFinite(a.net)) - Number(!Number.isFinite(b.net));
+        if (missing) return missing;
+        const net = a.net - b.net || 0;
+        const samples = a.n - b.n || a.total - b.total;
+        const difference = sortColumn === "net" ? net || samples : samples || net;
+        return descending ? -difference : difference;
+      }
+
+      function sortHeader(key, label) {
+        const active = key === sortColumn;
+        const direction = descending ? "descending" : "ascending";
+        const arrow = active ? (descending ? "↓" : "↑") : "↕";
+        return `<th${active ? ' aria-sort="' + direction + '"' : ""}><button type="button" data-sort="${key}">${label} ${arrow}</button></th>`;
+      }
       function renderUnified(data) {
         const panel = document.getElementById("unified");
         if (!data) {
@@ -1077,7 +1096,7 @@
           after: "仅 Funding Carry V2 支持。以发信后下一分钟开盘为起点，加上所列延迟。过期、缺价和未采集的周期均不计收益。"
         };
         const pct = value => `<td class="${returnTone(value)}">${summaryReturn(value)}</td>`;
-        const rows = data[selectedView].map(r => `
+        const rows = [...data[selectedView]].sort(comparePerformance).map(r => `
           <tr class="${r.research ? "research" : ""}">
             <td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.policy)}</td>
             <td>${r.sent ?? "—"}</td><td>${r.n} / ${r.total}</td><td>${r.pending ?? "—"}</td>
@@ -1087,11 +1106,21 @@
         panel.innerHTML = `<nav aria-label="收益统计范围">${Object.entries(views).map(([key, label]) =>
           `<button type="button" class="button ${key === selectedView ? "" : "secondary"}" aria-pressed="${key === selectedView}" data-view="${key}">${label}</button>`).join("")}</nav>
           <p>${notes[selectedView]}</p>
-          <div class="scroll"><table><thead><tr><th>策略</th><th>${selectedView === "after" ? "模拟延迟" : "当前通知"}</th><th>曾发信</th><th>净收益样本 / 总数</th><th>待结算</th><th>胜率</th><th>累计净收益</th><th>复利收益</th><th>最大回撤</th></tr></thead>
+          <div class="scroll"><table><thead><tr><th>策略</th><th>${selectedView === "after" ? "模拟延迟" : "当前通知"}</th><th>曾发信</th>${sortHeader("samples", "净收益样本 / 总数")}<th>待结算</th><th>胜率</th>${sortHeader("net", "累计净收益")}<th>复利收益</th><th>最大回撤</th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9">暂无记录</td></tr>'}</tbody></table></div>
           <p>组合按非空调仓周期计，动态策略按信号计，Clearflow 含清仓通知。仅纳入已结算且确认扣费的样本，缺失显示 --。累计为单利相加，复利按期连乘，回撤按同一退出时刻合并后的单利净值计算。各行不可相加，均非实盘账户收益。</p>`;
         panel.querySelectorAll("button").forEach(button => {
           button.onclick = () => {
+            const key = button.dataset.sort;
+            if (key) {
+              const left = panel.querySelector(".scroll").scrollLeft;
+              descending = key === sortColumn ? !descending : true;
+              sortColumn = key;
+              renderUnified(data);
+              panel.querySelector(".scroll").scrollLeft = left;
+              panel.querySelector("th[aria-sort] button").focus({ preventScroll: true });
+              return;
+            }
             selectedView = button.dataset.view;
             renderUnified(data);
             panel.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
