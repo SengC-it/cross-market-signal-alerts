@@ -51,3 +51,16 @@ const signals = [{ signal_key: "one", strategy_id: "legacy", payload: { review: 
 assert.match(buildSignalPerformanceSnapshot({ signals }).basis, /未确认扣费/);
 assert.equal(buildForwardStrategyPerformance({ emailNotifications: signals }).legacyProduction.netReturn, null);
 console.log("Delivery and review integrity checks passed");
+
+import { routeLiveSignals } from "../lib/production-signal-policy.js";
+import { sendV33PaperEmailIfNeeded, V34_MODEL } from "../lib/v3-3-paper.js";
+const routed = routeLiveSignals({
+  strengthObservationEmailEnabled: true,
+  candidates: [
+    { signalKey: "extension", strategyId: "dynamic_relative_strength_breakout", signalVariant: "STRONG_EXTENSION_10_15" },
+    { signalKey: "weak", strategyId: "dynamic_relative_weakness_breakdown" }
+  ]
+});
+assert.deepEqual(routed.shadowOnlySignals.map(s => s.signalKey), ["extension"]);
+assert.deepEqual(routed.emailCandidates.map(s => s.signalKey), ["weak"]);
+assert.equal((await sendV33PaperEmailIfNeeded({ modelId: V34_MODEL.id })).emailStatus, "suppressed");

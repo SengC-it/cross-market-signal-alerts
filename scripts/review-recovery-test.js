@@ -516,7 +516,7 @@ assert.equal(Object.hasOwn(cronBody, "emailResult"), false, "review cron does no
 // Pin the two updated PAPER modules independently of the moving origin/main.
 const frozenPaperModules = {
   "lib/funding-carry-v2-paper.js": "690f1020485c63ff8d37bf51d12eee15b6c598e1206887dc8241a4d5d4556201",
-  "lib/v3-3-paper.js": "8f039ad1efbbd3e8c49e2578c396114c7c465e895436d30f90145e1f9931be56"
+  "lib/v3-3-paper.js": "9191472685a60a8422785ea64952918a148aa1e0579a285f8c03189a17bc7a53"
 };
 for (const [file, digest] of Object.entries(frozenPaperModules)) {
   const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");

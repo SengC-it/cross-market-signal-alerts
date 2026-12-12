@@ -125,7 +125,8 @@ for (const strategyId of M37_REJECTED_STRATEGY_IDS) {
   );
 }
 
-assert.ok(scanner.includes("routeSignalsByProductionPolicy"));
+assert.ok(scanner.includes("routeLiveSignals({"));
+assert.ok(readFileSync(new URL("../lib/production-signal-policy.js", import.meta.url), "utf8").includes("return routeSignalsByProductionPolicy({"));
 assert.ok(scanner.includes("hasSentSignal"));
 assert.ok(scanner.includes("processedScanCandleState"));
 assert.ok(scanner.includes("guardSignalsByCurrentPrice"));
