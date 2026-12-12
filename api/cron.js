@@ -7,6 +7,7 @@ import { runV34PaperScan } from "../lib/v3-4-paper.js";
 import { runFundingCarryPaperScan } from "../lib/funding-carry-paper.js";
 import { runFundingCarryV2PaperScan } from "../lib/funding-carry-v2-paper.js";
 import { runDailyChannelScan } from "../lib/daily-channel-alerts.js";
+import { scanCandidate } from "../lib/candidate-scan.js";
 
 export const config = {
   maxDuration: 60
@@ -97,6 +98,7 @@ export default async function handler(req, res) {
 
     if (groups[0] === "v3-paper") {
       const result = await runV31PaperScan({ dryRun: req.query?.dryRun === "1" });
+      result.candidate = await scanCandidate(result, req.query?.dryRun === "1");
       res.status(200).json({ ok: true, skippedGroups, ...result });
       return;
     }
@@ -121,6 +123,7 @@ export default async function handler(req, res) {
 
     if (groups[0] === "funding-carry-v2-paper") {
       const result = await runFundingCarryV2PaperScan({ dryRun: req.query?.dryRun === "1" });
+      result.candidate = await scanCandidate(result, req.query?.dryRun === "1");
       res.status(200).json({ ok: true, skippedGroups, ...result });
       return;
     }
