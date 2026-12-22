@@ -1073,13 +1073,14 @@
         els.groupCount.textContent = `${summary.groups?.length || 0} 组`;
         els.runCount.textContent = `${data.runLogs?.length || 0} 条`;
         const emailNotifications = data.emailNotifications || data.sentAlerts || [];
-        els.alertCount.textContent = `${emailNotifications.length} 条`;
+        const recent = data.btcReport?.recent || [];
+        els.alertCount.textContent = emailNotifications.length + " 条正式 · " + recent.length + " 条实验";
         renderReleasePolicy(data.signalOnly || {});
         renderSignalDensity(data.signalDensity || summary.signalDensity || {});
         renderGroupsV2(summary.groups || []);
         renderRuns(data.runLogs || []);
-        renderPerformanceSummary(data.performanceSummary);
-        renderAlertsV2(emailNotifications);
+        renderPerformanceSummary(data.performanceSummary, data.btcReport);
+        renderAlertsV2(emailNotifications, recent);
       }
 
       let selectedView = "all";
@@ -1125,7 +1126,7 @@
           <p>${notes[selectedView]}</p>
           <div class="scroll"><table><thead><tr><th>策略</th><th>${selectedView === "after" ? "模拟延迟" : "当前通知"}</th><th>曾发信</th>${sortHeader("samples", "净收益样本 / 总数")}<th>待结算</th><th>胜率</th>${sortHeader("net", "累计净收益")}<th>复利收益</th><th>最大回撤</th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9">暂无记录</td></tr>'}</tbody></table></div>
-          <p>组合按非空调仓周期计，动态策略按信号计，Clearflow 含清仓通知。仅纳入已结算且确认扣费的样本，缺失显示 --。累计为单利相加，复利按期连乘，回撤按同一退出时刻合并后的单利净值计算。各行不可相加，均非实盘账户收益。</p>`;
+          <p>组合按非空调仓周期计，动态策略按信号计，Clearflow 含清仓通知。仅纳入已结算且确认扣费的样本，缺失显示 --。累计为单利相加，复利按期连乘，回撤按同一退出时刻合并后的单利净值计算。BTC 实验策略以每笔 2,000 USDT 名义仓位计算，回撤按平仓净值计算，不计入正式汇总。各行不可相加，均非实盘账户收益。</p>`;
         panel.querySelectorAll("button").forEach(button => {
           button.onclick = () => {
             const key = button.dataset.sort;
@@ -1145,11 +1146,14 @@
         });
       }
 
-      function renderPerformanceSummary(summary) {
-        renderUnified(summary?.unified);
+      function renderPerformanceSummary(summary, experiment) {
+        const unified = summary?.unified;
+        renderUnified(experiment ? {
+          mail: [], after: [], ...unified, all: [...(unified?.all || []), experiment.row]
+        } : unified);
         if (!summary || typeof summary !== "object") {
           els.performanceCalculatedAt.textContent = "--";
-          els.performanceSummary.innerHTML = `<div class="empty">历史复盘汇总暂不可用。</div>`;
+          els.performanceSummary.innerHTML = `<div class="empty">历史复盘汇总暂不可用。</div>${renderStrategyPerformance({}, null, experiment)}`;
           return;
         }
 
@@ -1182,14 +1186,15 @@
           <div class="performance-core">${primary.map(renderPerformanceCard).join("")}</div>
           <div class="performance-secondary">${secondary.map(renderPerformanceSecondary).join("")}</div>
           <p class="performance-note">等权信号收益用于衡量信号整体质量，不代表真实账户资金曲线。PAPER 组合数据为“PAPER 组合周期累计”，按唯一模型与调仓周期统计，不与单笔信号收益混算。</p>
-          ${renderStrategyPerformance(summary.strategyPerformance, summary.forwardPromotionGate)}
+          ${renderStrategyPerformance(summary.strategyPerformance, summary.forwardPromotionGate, experiment)}
         </div>`;
       }
 
-      function renderStrategyPerformance(groups, gate) {
-        if (!groups || typeof groups !== "object") return "";
+      function renderStrategyPerformance(groups, gate, experiment) {
+        if (!groups || typeof groups !== "object") groups = {};
         const rows = orderedStrategyGroups(groups)
           .filter((group) => Number(group.signals || 0) > 0 || Number(group.periods || 0) > 0);
+        if (experiment) rows.push(experiment.group);
         if (!rows.length) return "";
         return `<div class="strategy-performance">
           <div class="strategy-performance-head">
@@ -1309,12 +1314,29 @@
           .join("");
       }
 
-      function renderAlertsV2(alerts) {
-        if (!alerts.length) {
+      function renderBtcSignal(t) {
+        return `<details class="signal-item">
+          <summary class="signal-summary">
+            <span class="signal-identity"><span class="signal-asset">BTCUSDT</span>
+              <span class="signal-tag neutral">模拟${t.side > 0 ? "做多" : "做空"}</span></span>
+            <span class="signal-strategy">BTC 极端情绪反转 · 实验策略</span>
+            <span class="signal-time">${formatDate(new Date(t.time).toISOString())}</span>
+            <span class="signal-prices">${t.exit == null ? "持仓中" : "已平仓 · " + Number(t.net).toFixed(2) + " USDT"}</span>
+          </summary>
+          <p>模拟开仓参考价 ${formatNumber(t.price)} · ${t.exit == null ? "待结算" : "平仓所在 K 线 " + formatDate(new Date(t.exit).toISOString())} · 不发送提醒</p>
+        </details>`;
+      }
+
+      function renderAlertsV2(alerts, recent = []) {
+        const cards = [
+          ...alerts.map(a => ({ time: Date.parse(a.sent_at || a.trigger_time) || 0, html: renderAlertCard(a) })),
+          ...recent.map(t => ({ time: t.time, html: renderBtcSignal(t) }))
+        ].sort((a,b) => b.time - a.time);
+        if (!cards.length) {
           els.sentAlerts.innerHTML = `<div class="empty">最近没有信号记录。</div>`;
           return;
         }
-        els.sentAlerts.innerHTML = `<div class="signal-feed">${alerts.map(renderAlertCard).join("")}</div>`;
+        els.sentAlerts.innerHTML = `<div class="signal-feed">${cards.map(card => card.html).join("")}</div>`;
       }
 
       function strategyLabel(alert) {
