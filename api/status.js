@@ -2,7 +2,8 @@
 import productionHandler from "../lib/status.production.js";
 export * from "../lib/status.production.js";
 import { addClearflowStatus, addClearflow14Status } from "../lib/clearflow-status.js";
-import { fetchPaperModelRunsForModel } from "../lib/storage.js";
+import { btcReport } from "../lib/btc-report.js";
+import { btcEventsThrough, fetchPaperModelRunsForModel } from "../lib/storage.js";
 
 export default async function handler(req, res) {
   let completion;
@@ -23,6 +24,15 @@ export default async function handler(req, res) {
           for (const [index, result] of results.entries()) {
             if (result.status === "fulfilled") output = models[index].enrich(output, result.value);
             else output = { ...output, warnings: [...(output.warnings || []), { source: models[index].id, message: result.reason.message }] };
+          }
+          if (output.btcPaper) {
+            try {
+              const events = output.btcPaper.trades || output.btcPaper.position
+                ? await btcEventsThrough(new Date(output.btcPaper.next).toISOString()) : [];
+              output.btcReport = btcReport(events, output.btcPaper);
+            } catch {
+              output.warnings = [...(output.warnings || []), { source: "BTC 实验策略历史" }];
+            }
           }
           return target.json(output);
         })();
