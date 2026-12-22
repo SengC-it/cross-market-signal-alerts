@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {replay} from '../lib/btc-paper.js';
+const t=864000000,step=300000;
+const bars=Array.from({length:22},(_,i)=>[t+(i-21)*step,100,102,98,i===19?90:100]);
+const ratios=new Map(Array.from({length:169},(_,i)=>[t-step-i*3600000,i?1:.5]));
+const state={next:t,net:0,trades:0};
+const run=(f)=>replay(state,bars,ratios,new Map([[t-step,f]]),new Map());
+assert.equal(run(.9).events.length,0);
+const {s,events}=run(1.3);
+assert.equal(events[0].side,1);
+assert.equal(s.net,-20);
+assert.equal(s.trades,1);
+assert.equal(replay(s,bars,ratios,new Map(),new Map()).events.length,0);
+assert.equal(replay(state,bars,ratios,new Map(),new Map()).s.skipped,1);
+console.log("BTC paper checks passed");

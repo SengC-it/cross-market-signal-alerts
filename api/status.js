@@ -13,11 +13,12 @@ export default async function handler(req, res) {
         if (!body?.ok) return target.json(body);
         completion = (async () => {
           const models = [
+            { id: "btc_extreme_paper_1", limit: 1, enrich: (data, rows) => ({ ...data, btcPaper: rows[0]?.diagnostics?.btc || null }) },
             { id: "CLEARFLOW_180", enrich: addClearflowStatus },
             { id: "CLEARFLOW_14", enrich: addClearflow14Status }
           ];
           const results = await Promise.allSettled(models.map((model) =>
-            fetchPaperModelRunsForModel({ modelId: model.id, beforeTime: Date.now() + 1, limit: 1000 })));
+            fetchPaperModelRunsForModel({ modelId: model.id, beforeTime: Date.now() + 1, limit: model.limit || 1000 })));
           let output = body;
           for (const [index, result] of results.entries()) {
             if (result.status === "fulfilled") output = models[index].enrich(output, result.value);

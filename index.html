@@ -932,6 +932,11 @@
         </div>
         <div id="sentAlerts"></div>
       </section>
+      <section class="section">
+        <div class="section-head"><h2>BTC 极端情绪反转 · 实验观察</h2><span class="pill">仅模拟</span></div>
+        <p id="btcPaper">查询后显示观察记录。</p>
+        <p class="subtitle">BTCUSDT 永续 · 5 分钟信号，每小时补算 · 每笔 2,000 USDT · 含模拟手续费、滑点及资金费 · 不发提醒、不下单</p>
+      </section>
     </main>
 
     <script type="module">
@@ -1044,6 +1049,18 @@
       }
 
       function render(data) {
+        const btc = data.btcPaper;
+        document.getElementById("btcPaper").textContent = btc
+          ? [
+              "开始 " + formatDate(new Date(btc.start).toISOString()),
+              "数据截至 " + formatDate(new Date(btc.next).toISOString()),
+              "已平仓 " + btc.trades + " 笔",
+              "已实现净盈亏 " + btc.net.toFixed(2) + " USDT",
+              btc.position ? (btc.position.side > 0 ? "模拟多仓" : "模拟持空") + " @ " + btc.position.price : "无持仓",
+              "缺数据跳过 " + (btc.skipped || 0) + " 次",
+              btc.last ? "最近" + (btc.last.type === "entry" ? "开仓 " : "平仓 ") + formatDate(new Date(btc.last.time).toISOString()) : "暂无信号"
+            ].join(" · ")
+          : "暂无观察记录";
         const summary = data.summary || {};
         els.lastRefresh.textContent = `页面刷新：${formatDate(data.generatedAt)}`;
         els.warningText.textContent = Array.isArray(data.warnings) && data.warnings.length
