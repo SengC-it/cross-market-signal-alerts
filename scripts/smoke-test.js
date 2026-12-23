@@ -255,10 +255,10 @@ if (
   V31_MODEL.state !== "PAPER"
   || V31_MODEL.deploymentGatePassed
   || V31_MODEL.capitalWeight !== 0
-  || V31_MODEL.emailEnabled !== false
+  || V31_MODEL.emailEnabled !== true
   || V31_MODEL.benchmarkOnly !== true
 ) {
-  throw new Error("V3.1 must remain a silent zero-capital PAPER benchmark");
+  throw new Error("V3.1 must remain a profit-gated zero-capital PAPER benchmark");
 }
 if (
   V33_MODEL.state !== "PAPER"

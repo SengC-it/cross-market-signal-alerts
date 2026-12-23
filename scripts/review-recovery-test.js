@@ -515,8 +515,9 @@ assert.equal(Object.hasOwn(cronBody, "emailResult"), false, "review cron does no
 
 // Pin the two updated PAPER modules independently of the moving origin/main.
 const frozenPaperModules = {
-  "lib/funding-carry-v2-paper.js": "690f1020485c63ff8d37bf51d12eee15b6c598e1206887dc8241a4d5d4556201",
-  "lib/v3-3-paper.js": "9191472685a60a8422785ea64952918a148aa1e0579a285f8c03189a17bc7a53"
+  "lib/v3-paper.js": "72c45aa2009de4d726504282b015ec96be7fdfb2699ad64a727502e93a3b86d3",
+  "lib/funding-carry-v2-paper.js": "ffdb1382db9543b7e75eea0795020fec8e1059d8275abfd1fcd77e67beff476a",
+  "lib/v3-3-paper.js": "b641faf28d461138b03a53f0ea77738b8e299025ec5e07d3cb7e9fec4b268429"
 };
 for (const [file, digest] of Object.entries(frozenPaperModules)) {
   const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
@@ -533,8 +534,7 @@ const strategyFiles = [
   "lib/strategies/strong-extension.js",
   "lib/trading/trade-plan.js",
   "lib/trading/trade-spec.js",
-  "lib/v3-4-paper.js",
-  "lib/v3-paper.js"
+  "lib/v3-4-paper.js"
 ];
 execFileSync("git", ["diff", "--quiet", "origin/main", "--", ...strategyFiles], { cwd: process.cwd(), stdio: "ignore" });
 console.log("review-recovery-test: all assertions passed");

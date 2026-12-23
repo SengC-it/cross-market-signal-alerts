@@ -54,6 +54,6 @@ const routed = routeLiveSignals({ observationEmailEnabled: true, strengthObserva
 assert.equal(routed.shadowOnlySignals.length, 1);
 assert.equal(routed.emailEligibleSignals.length, 0);
 const board = buildUnifiedPerformance([], []).all;
-assert.equal(board.find(r => r.name === "Funding Carry V2").policy, "模拟观察邮件");
-assert.equal(board.find(r => r.name === "20/10 日通道").policy, "人工关注邮件");
+assert.equal(board.find(r => r.name === "Funding Carry V2").policy, "观察");
+assert.equal(board.find(r => r.name === "20/10 日通道").policy, "观察");
 console.log("Exit-only Clearflow, shadow SHORT and unchanged mail policies passed");

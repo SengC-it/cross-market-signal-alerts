@@ -14,7 +14,7 @@ function fixture(extra = {}) {
   const sent = [];
   let writes = 0;
   const key = (id, time) => `${id}/${new Date(time).toISOString()}`;
-  const deps = { configured: () => true, clock: () => now,
+  const deps = { profitGate:async()=>({passed:true}), settleDaily:async()=>{}, configured: () => true, clock: () => now,
     getSymbols: async () => ["AAVEUSDT", "ADAUSDT", "ALGOUSDT"], getCandles: async () => daily,
     getBook: async () => ({ asks: [["102.1", "1000"]], T: now }),
     fetchRun: async ({ modelId, rebalanceTime }) => rows.get(key(modelId, rebalanceTime)) || null,

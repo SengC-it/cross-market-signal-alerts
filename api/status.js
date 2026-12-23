@@ -1,3 +1,4 @@
+import { clearflowGate } from "../lib/profit-gate.js";
 // Deployed as api/status.js; all existing production behavior is delegated unchanged.
 import productionHandler from "../lib/status.production.js";
 export * from "../lib/status.production.js";
@@ -22,7 +23,13 @@ export default async function handler(req, res) {
             fetchPaperModelRunsForModel({ modelId: model.id, beforeTime: Date.now() + 1, limit: model.limit || 1000 })));
           let output = body;
           for (const [index, result] of results.entries()) {
-            if (result.status === "fulfilled") output = models[index].enrich(output, result.value);
+            if (result.status === "fulfilled") {
+              output = models[index].enrich(output, result.value);
+              if (index > 0) {
+                const row = output.performanceSummary?.unified?.all?.find(r=>r.name===models[index].id.replace("CLEARFLOW_","Clearflow "));
+                if (row) row.policy = clearflowGate(result.value.find(r=>r.diagnostics?.portfolioPerformance)).state;
+              }
+            }
             else output = { ...output, warnings: [...(output.warnings || []), { source: models[index].id, message: result.reason.message }] };
           }
           if (output.btcPaper) {

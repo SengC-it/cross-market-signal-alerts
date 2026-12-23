@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { eligibility, reviewed } from "../lib/profit-gate.js";
+import { routeProfit } from "../lib/profit-routing.js";
+const score = values=>eligibility(values.map((value,i)=>({time:i*86400000,value})));
+assert.equal(score([]).state,"观察");
+assert.equal(score([1]).passed,false);
+assert.equal(score([1,1,1,1]).passed,true);
+assert.equal(score([1,1,1,1,-10]).state,"暂停");
+assert.equal(score([-1,...Array(20).fill(1)]).passed,true);
+assert.equal(score([100,-1,-1]).passed,false);
+assert.equal(reviewed(Array(20).fill({status:"reviewed",exitTime:1,returnPct:1,netOfCosts:true})).days,1);
+assert.equal(reviewed([{status:"reviewed",exitTime:1,returnPct:1}]).days,0);
+const route={emailEligibleSignals:[{strategyId:"a"}],webSignals:[],shadowOnlySignals:[{strategyId:"b"}]};
+await routeProfit(route,async id=>({passed:id==="b"}));
+assert.equal(route.emailEligibleSignals[0].strategyId,"b");
+assert.equal(route.webSignals[0].delivery.emailSuppressed,true);

@@ -175,10 +175,10 @@ else process.env.SUPABASE_SERVICE_ROLE_KEY = previousKey;
 
 const dashboardSource = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const statusSource = readFileSync(new URL("../api/status.js", import.meta.url), "utf8") + readFileSync(new URL("../lib/status.production.js", import.meta.url), "utf8");
-assert.ok(dashboardSource.includes("renderAlertsV2(emailNotifications)"), "existing Signal Feed rendering must remain wired");
+assert.ok(dashboardSource.includes("renderAlertsV2(emailNotifications, recent)"), "existing Signal Feed rendering must remain wired");
 assert.ok(dashboardSource.includes('class="signal-feed"'), "existing Signal Feed markup must remain intact");
 assert.ok(dashboardSource.includes("查看详情"), "Signal Feed details must remain available");
-assert.ok(dashboardSource.includes("renderPerformanceSummary(data.performanceSummary)"));
+assert.ok(dashboardSource.includes("renderPerformanceSummary(data.performanceSummary, data.btcReport)"));
 assert.ok(dashboardSource.includes("等权信号收益用于衡量信号整体质量，不代表真实账户资金曲线。"));
 assert.ok(dashboardSource.includes("PAPER 组合周期累计"));
 assert.ok(statusSource.includes("fetchAllSentAlerts()"));
