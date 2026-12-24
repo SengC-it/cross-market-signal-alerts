@@ -7,8 +7,25 @@ import {
   strategyGroupLabelForSignal
 } from "../lib/strategy-display-groups.js";
 import { buildForwardStrategyPerformance } from "../lib/performance-summary.js";
+import { buildUnifiedPerformance } from "../lib/unified-performance.js";
+
+const extension = {
+  asset: "VVVUSDT",
+  strategy_id: "dynamic_relative_strength_breakout",
+  model_version: "DYNAMIC_SPOT_V2_2026-08-01",
+  delivery_status: "sent",
+  payload: { direction: "LONG", signalVariant: "STRONG_EXTENSION_10_15" }
+};
+const shadow = { ...extension, delivery_mode: "SHADOW_ONLY" };
 
 const cases = [
+  ["VVVUSDT shadow extension", shadow, "V4.2 SHADOW"],
+  ["shadow by tier", {
+    ...extension, asset: "BTCUSDT", payload: { ...extension.payload, signalTier: "SHADOW_ONLY" }
+  }, "V4.2 SHADOW"],
+  ["shadow by payload delivery", {
+    ...extension, payload: { ...extension.payload, delivery: { mode: "SHADOW_ONLY" } }
+  }, "V4.2 SHADOW"],
   ["legacy dynamic strength", {
     strategy_id: "dynamic_relative_strength_breakout",
     model_version: "DYNAMIC_SPOT_V1_2025-01-01",
@@ -84,6 +101,7 @@ assert.equal(
 
 const expectedLabels = [
   "V4.2 FORWARD",
+  "V4.2 SHADOW",
   "V4 FORWARD",
   "V4 SHADOW",
   "FUNDING CARRY V2 FORWARD PAPER",
@@ -133,6 +151,32 @@ assert.deepEqual(
   "performance groups must render in fixed newest-first order"
 );
 const performanceLabels = new Set(orderedStrategyGroups(performance).map((group) => group.label));
+assert.equal(performance.v42Shadow.signals, 3);
+assert.equal(performance.v42Forward.signals, 1);
+assert.equal(performance.v4Shadow.signals, 1);
+for (const override of [
+  { model_version: "FUTURE_MODEL" },
+  { strategy_id: "future_strategy" },
+  { signalTier: "RESEARCH_ONLY" },
+  { signalVariant: "UNKNOWN" },
+  { payload: {} }
+]) assert.equal(strategyGroupForSignal({ ...shadow, ...override }), null);
+
+const review = { status: "reviewed", netOfCosts: true, returnPct: -0.02, exitTime: "2025-01-01T00:00:00Z" };
+const unified = buildUnifiedPerformance([], [
+  { ...shadow, payload: { ...shadow.payload, review } },
+  { ...extension, delivery_mode: "EMAIL" },
+  { ...shadow, delivery_status: "failed" }
+]);
+const shadowRow = unified.all.find(row => row.name === "V4.2 SHADOW");
+const extensionRow = unified.all.find(row => row.name === "动态强势扩展");
+assert.equal(shadowRow.total, 1);
+assert.equal(shadowRow.net, -0.02);
+assert.equal(shadowRow.policy, "仅影子复盘");
+assert.equal(extensionRow.total, 1);
+assert.equal(extensionRow.n, 0);
+assert.equal(extensionRow.policy, "暂停", "profit eligibility still uses all settled extension samples");
+assert.equal(unified.mail.some(row => row.name === "V4.2 SHADOW"), false);
 for (const [, signal, expectedLabel] of cases) {
   assert.ok(performanceLabels.has(strategyGroupLabelForSignal(signal)), `${expectedLabel} must exist in performance groups`);
   assert.equal(strategyGroupLabelForSignal(signal), expectedLabel, `${expectedLabel} recent/performance label consistency`);
