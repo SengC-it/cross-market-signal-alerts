@@ -1,8 +1,6 @@
 name: BTC paper observation
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "17 * * * *"
 permissions: {}
 concurrency: btc-paper
 jobs:

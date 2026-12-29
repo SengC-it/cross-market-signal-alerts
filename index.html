@@ -934,8 +934,8 @@
       </section>
       <section class="section">
         <div class="section-head"><h2>BTC 极端情绪反转 · 实验观察</h2><span class="pill">仅模拟</span></div>
-        <p id="btcPaper">查询后显示观察记录。</p>
-        <p class="subtitle">BTCUSDT 永续 · 5 分钟信号，每小时补算 · 每笔 2,000 USDT · 含模拟手续费、滑点及资金费 · 动态邮件、不下单</p>
+        <p id="btcLive"></p><p id="btcPaper">查询后显示观察记录。</p>
+        <p class="subtitle">BTCUSDT 永续 · 5 分钟信号，每 5 分钟扫描 · 每笔 2,000 USDT · 含模拟手续费、滑点及资金费 · 动态邮件、不下单</p>
       </section>
     </main>
 
@@ -1050,9 +1050,20 @@
 
       function render(data) {
         const btc = data.btcPaper;
+        const live = btc?.live;
+        document.getElementById("btcLive").textContent = live ? [
+          Date.now()-live.checked>420000 ? "⚠ 扫描超时" : live.lag>120000 ? "⚠ 本次延迟" : "最近扫描正常",
+          "收盘后 " + Math.round(live.lag/1000) + " 秒",
+          "超时 " + live.late + " 次，漏扫 " + live.missed + " 个周期，报价异常 " + (live.badQuotes||0) + " 次",
+          "实时可执行模拟 · 平仓 " + live.trades + " 笔",
+          "胜率 " + (live.trades ? summaryPercent(live.wins/live.trades) : "--"),
+          "净盈亏 " + live.net.toFixed(2) + " USDT",
+          live.position ? "持仓中" : "无持仓",
+          "开仓邮件 " + live.gate.state
+        ].join(" · ") : "等待首次实时扫描";
         document.getElementById("btcPaper").textContent = btc
           ? [
-              "开始 " + formatDate(new Date(btc.start).toISOString()),
+              "全量回放（含补算）开始 " + formatDate(new Date(btc.start).toISOString()),
               "数据截至 " + formatDate(new Date(btc.next).toISOString()),
               "已平仓 " + btc.trades + " 笔",
               "已实现净盈亏 " + btc.net.toFixed(2) + " USDT",
@@ -1126,7 +1137,7 @@
           <p>${notes[selectedView]}</p>
           <div class="scroll"><table><thead><tr><th>策略</th><th>${selectedView === "after" ? "模拟延迟" : "开仓邮件资格"}</th><th>曾发信</th>${sortHeader("samples", "净收益样本 / 总数")}<th>待结算</th><th>胜率</th>${sortHeader("net", "累计净收益")}<th>复利收益</th><th>最大回撤</th></tr></thead>
           <tbody>${rows || '<tr><td colspan="9">暂无记录</td></tr>'}</tbody></table></div>
-          <p>组合按非空调仓周期计，动态策略按信号计，Clearflow 含清仓通知。仅纳入已结算且确认扣费的样本，缺失显示 --。累计为单利相加，复利按期连乘，回撤按同一退出时刻合并后的单利净值计算。BTC 实验策略以每笔 2,000 USDT 名义仓位计算，回撤按平仓净值计算，不计入正式汇总。各行不可相加，均非实盘账户收益。</p>`;
+          <p>组合按非空调仓周期计，动态策略按信号计，Clearflow 含清仓通知。仅纳入已结算且确认扣费的样本，缺失显示 --。累计为单利相加，复利按期连乘，回撤按同一退出时刻合并后的单利净值计算。BTC 实验策略收益列含回放，邮件仅依据实时模拟。每笔 2,000 USDT 名义仓位计算，回撤按平仓净值计算，不计入正式汇总。各行不可相加，均非实盘账户收益。</p>`;
         panel.querySelectorAll("button").forEach(button => {
           button.onclick = () => {
             const key = button.dataset.sort;
