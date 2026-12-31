@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node scripts/smoke-test.js",
+    "test": "npm run test:unit && node scripts/smoke-test.js",
+    "test:unit": "node --test --test-isolation=none test/*.test.js",
+    "strict:baseline": "node scripts/build-strict-baseline.js",
+    "strict:validate": "node scripts/validate-signal-filters.js",
     "inverse-report": "node scripts/inverse-signal-report.js",
     "dev": "vercel dev",
     "deploy": "vercel deploy --prod"

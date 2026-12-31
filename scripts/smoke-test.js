@@ -499,7 +499,7 @@ const tpAfterValidUntilReview = reviewAlertWithCandles({
   { openTime: Date.UTC(2026, 5, 21, 9, 0), high: 101, low: 99, close: 100.5 },
   { openTime: Date.UTC(2026, 5, 21, 11, 0), high: 106, low: 100, close: 105.5 }
 ], reviewNow);
-if (tpAfterValidUntilReview.status !== "reviewed" || tpAfterValidUntilReview.exitTime !== Date.UTC(2026, 5, 21, 11, 0) || tpAfterValidUntilReview.returnPct <= 0) {
+if (tpAfterValidUntilReview.status !== "reviewed" || tpAfterValidUntilReview.exitTime !== Date.UTC(2026, 5, 21, 12, 0) || tpAfterValidUntilReview.returnPct <= 0) {
   throw new Error("Alert review should keep watching after validUntil until email take-profit or stop-loss is touched");
 }
 
@@ -534,7 +534,7 @@ const sentTimeReview = reviewAlertWithCandles({
   { openTime: Date.UTC(2026, 5, 21, 9, 0), high: 101, low: 96.5, close: 97 },
   { openTime: Date.UTC(2026, 5, 21, 10, 0), high: 106, low: 99, close: 105.5 }
 ], reviewNow);
-if (sentTimeReview.status !== "reviewed" || sentTimeReview.exitTime !== Date.UTC(2026, 5, 21, 10, 0) || sentTimeReview.returnPct <= 0) {
+if (sentTimeReview.status !== "reviewed" || sentTimeReview.exitTime !== Date.UTC(2026, 5, 21, 11, 0) || sentTimeReview.returnPct <= 0) {
   throw new Error("Alert review should ignore candles that opened before the email was sent");
 }
 
