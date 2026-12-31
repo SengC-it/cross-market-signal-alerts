@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { DAY, fitSpread, spreadZ, simulateSpread, spreadPortfolio } from "../lib/backtest/btc-spread.js";
+const btcHistory = Array.from({ length: 60 }, (_, i) => Math.exp(8 + i * 0.015 + 0.05 * Math.sin(i * 0.7)));
+const assetHistory = btcHistory.map((v, i) => Math.exp(0.5 + 1.2 * Math.log(v) + 0.025 * Math.sin(i * 0.4)));
+const fitted = fitSpread(assetHistory, btcHistory);
+assert(fitted && fitted.beta > 1 && fitted.beta < 1.4);
+assert.equal(fitSpread(Array(60).fill(1), Array(60).fill(1)), null);
+assert.equal(fitSpread(assetHistory.slice(1), btcHistory), null);
+assert(Math.abs(spreadZ({ intercept: 0, beta: 1, sd: 0.01 }, 100, 100)) < 1e-12);
+const asset = new Map(), btc = new Map();
+for (let i = 0; i <= 9; i++) {
+  asset.set(i * DAY, { open: 100, close: 100, high: 101, low: 99 });
+  btc.set(i * DAY, { open: 100, close: 100, high: 101, low: 99 });
+}
+const funding = Array.from({ length: 40 }, (_, i) => ({ fundingTime: (i - 1) * DAY / 3, fundingRate: 0.001, markPrice: 110 }));
+const args = { symbol: "TEST", signalTime: 0, model: { intercept: 0, beta: 1, sd: 0.01 },
+  z: 2.5, asset, btc, assetFunding: funding, btcFunding: funding };
+const trade = simulateSpread(args);
+assert(trade);
+assert.equal(trade.entryTime, DAY); assert.equal(trade.exitTime, 2 * DAY);
+assert.equal(trade.reason, "convergence");
+assert.equal(trade.side, -1);
+assert(Math.abs(trade.assetQuantity - 0.001) < 1e-12);
+assert(Math.abs(trade.btcQuantity - 0.001) < 1e-12);
+assert(Math.abs(trade.fundingDebit + 0.00033) < 1e-12, "short receives ignored; BTC long debits charged at mark");
+assert(Math.abs(trade.gross - trade.fundingDebit) < 1e-12, "unchanged hedge prices leave funding only");
+assert.equal(simulateSpread({ ...args, assetFunding: [] }), null);
+assert.equal(simulateSpread({ ...args, z: 4.1 }), null);
+const missing = new Map(asset); missing.delete(DAY);
+assert.equal(simulateSpread({ ...args, asset: missing }), null);
+const portfolio = spreadPortfolio([trade], 0, 10 * DAY);
+assert(Math.abs(portfolio.netReturn - trade.gross + trade.cost) < 1e-12);
+assert(spreadPortfolio([trade], 0, 10 * DAY, 2).netReturn < portfolio.netReturn);
+assert.equal(spreadPortfolio([trade, trade], 0, 10 * DAY).trades, 1);
+assert.equal(spreadPortfolio(Array.from({ length: 6 }, (_, i) => ({ ...trade, symbol: `S${i}` })), 0, 10 * DAY).trades, 3);
+const before = simulateSpread(args);
+asset.get(9 * DAY).close = 100000;
+assert.deepEqual(simulateSpread(args), before, "post-exit data cannot affect earlier trade");
+asset.get(DAY).high = 190;
+assert.equal(simulateSpread(args).marginPressure, true);
+const floating = { ...trade, exitTime: 3 * DAY, gross: 0, points: [{ time: 2 * DAY, pnl: -0.02 }, { time: 3 * DAY, pnl: 0 }] };
+assert(spreadPortfolio([floating], 0, 10 * DAY).maxDailyDrawdown > 0.02);
+console.log("BTC spread: fitting, fixed hedge quantities, causal exit, funding, missing data, costs, capacity and floating drawdown passed");
