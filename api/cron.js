@@ -6,12 +6,14 @@ import { runV33PaperScan } from "../lib/v3-3-paper.js";
 import { runV34PaperScan } from "../lib/v3-4-paper.js";
 import { runFundingCarryPaperScan } from "../lib/funding-carry-paper.js";
 import { runFundingCarryV2PaperScan } from "../lib/funding-carry-v2-paper.js";
+import { runDailyChannelScan } from "../lib/daily-channel-alerts.js";
 
 export const config = {
   maxDuration: 60
 };
 
 const ENABLED_CRON_GROUPS = new Set([
+  "daily-channel-alerts",
   "dynamic-spot",
   "dynamic-weak-spot",
   "review",
@@ -61,6 +63,15 @@ export default async function handler(req, res) {
       || group === "funding-carry-paper"
       || group === "funding-carry-v2-paper"
     );
+    if (groups.includes("daily-channel-alerts")) {
+      if (groups.length !== 1) {
+        res.status(400).json({ ok: false, error: "daily_channel_must_run_as_a_dedicated_group" });
+        return;
+      }
+      const result = await runDailyChannelScan({ dryRun: req.query?.dryRun === "1", activation: req.query?.activation === "1" });
+      res.status(200).json({ ok: true, ...result });
+      return;
+    }
     if (paperGroups.length && groups.length > 1) {
       res.status(400).json({
         ok: false,
